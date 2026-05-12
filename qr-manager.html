@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>counter_学生QR 管理</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#111}
+  header{background:white;border-bottom:1px solid #e5e5e5;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:17px;font-weight:700}
+  .subtitle{font-size:12px;color:#888;margin-top:2px}
+  .badge-hq{font-size:11px;background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:99px;font-weight:600}
+
+  .section{padding:16px}
+  .section-title{font-size:13px;font-weight:700;color:#444;margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em}
+
+  .add-row{display:flex;gap:8px;margin-bottom:12px}
+  .add-row input{flex:1;border:1px solid #e5e5e5;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:inherit}
+  .add-row input:focus{border-color:#6366f1}
+  .btn{padding:10px 18px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer}
+  .btn-add{background:#6366f1;color:white}
+  .btn-add:hover{background:#4f46e5}
+  .btn-sm{padding:6px 14px;font-size:12px;border-radius:8px;border:1px solid #e5e5e5;background:white;color:#555;cursor:pointer;font-weight:600}
+  .btn-sm:hover{background:#f5f5f5}
+  .btn-danger{border-color:#fecaca;color:#dc2626}
+  .btn-danger:hover{background:#fee2e2}
+
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+
+  table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden;border:1px solid #eee}
+  th{font-size:12px;font-weight:600;color:#888;padding:10px 14px;text-align:left;border-bottom:1px solid #eee;background:#fafafa}
+  td{padding:10px 14px;font-size:14px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .sid-pill{font-family:monospace;font-size:12px;background:#f3f4f6;color:#555;padding:2px 8px;border-radius:6px}
+
+  .print-section{margin-top:24px;padding-top:20px;border-top:1px solid #e5e5e5}
+  .print-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+  .pcard{background:white;border:1.5px solid #e5e5e5;border-radius:10px;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .pcard-qr{width:130px;height:130px;background:white;display:flex;align-items:center;justify-content:center}
+  .pcard-name{font-size:14px;font-weight:700;color:#111}
+  .pcard-sid{font-size:11px;color:#888;font-family:monospace}
+  .pcard-class{font-size:11px;color:#6366f1;font-weight:600}
+
+  .empty{text-align:center;padding:32px;color:#aaa;font-size:14px}
+
+  .search-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;background:white;border:1.5px solid #e5e5e5;border-radius:10px;padding:8px 14px}
+  .search-bar input{flex:1;border:none;outline:none;font-size:15px;font-family:inherit;background:transparent}
+  .search-bar span{font-size:18px;color:#aaa}
+  .search-result{font-size:12px;color:#888;margin-bottom:8px}
+
+  .copy-btn{padding:3px 10px;font-size:11px;border-radius:6px;border:1px solid #e5e5e5;background:white;color:#6366f1;cursor:pointer;font-weight:600;margin-left:4px;transition:all .1s}
+  .copy-btn:hover{background:#6366f1;color:white;border-color:#6366f1}
+  .copy-btn.copied{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+
+  @media print{
+    header,.section:first-of-type,.toolbar,.add-row,.print-section > .section-title,.print-section > .toolbar{display:none!important}
+    body{background:white}
+    .print-grid{grid-template-columns:repeat(4,1fr)}
+    .pcard{break-inside:avoid;border:1.5px solid #ccc}
+  }
+
+.sync-bar{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 14px;margin:0 16px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-bar label{font-size:12px;font-weight:700;color:#166534;white-space:nowrap}
+.sync-url-inp{flex:1;min-width:140px;border:1px solid #bbf7d0;border-radius:7px;padding:6px 10px;font-size:12px;font-family:inherit;outline:none}
+.sync-status{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.ss-ok{background:#dcfce7;color:#166534}.ss-syncing{background:#fef9c3;color:#854d0e}.ss-err{background:#fee2e2;color:#991b1b}.ss-idle{background:#f3f4f6;color:#888}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>学生 QR Code 管理</h1>
+    <div class="subtitle">总部系统 · 生成并分发学生二维码</div>
+  </div>
+  <span class="badge-hq">总部</span>
+</header>
+
+<div class="sync-bar" style="margin-top:12px">
+  <label>☁️ 云端同步：</label>
+  <input class="sync-url-inp" id="sync-url-inp" placeholder="粘贴 Script URL…" oninput="saveQRSyncCfg()"/>
+  <input class="sync-url-inp" id="qr-name-inp" placeholder="名单名称（如 F2）" style="max-width:110px" oninput="saveQRSyncCfg()"/>
+  <button onclick="testQRConn()" style="padding:5px 10px;border-radius:7px;border:1px solid #bbf7d0;background:white;color:#166534;font-size:11px;font-weight:700;cursor:pointer">测试</button>
+  <button onclick="syncQRNow(false)" style="padding:5px 10px;border-radius:7px;border:none;background:#16a34a;color:white;font-size:11px;font-weight:700;cursor:pointer">立即同步</button>
+  <span class="sync-status ss-idle" id="qr-sync-status">未连接</span>
+</div>
+
+<div class="section">
+  <div class="section-title">添加学生</div>
+  <div class="add-row">
+    <input id="inp-name" placeholder="学生姓名" />
+    <input id="inp-sid" placeholder="学号（如 S001）" style="max-width:160px" />
+    <input id="inp-class" placeholder="班级（可选）" style="max-width:140px" />
+    <button class="btn btn-add" onclick="addStudent()">添加</button>
+  </div>
+  <div class="add-row" style="margin-bottom:0">
+    <textarea id="inp-bulk" placeholder="批量导入：每行一个学生，格式：姓名,学号,班级（班级可省略）&#10;例：&#10;陈伟,S001,一班&#10;李明,S002" style="flex:1;border:1px solid #e5e5e5;border-radius:10px;padding:10px 14px;font-size:13px;font-family:inherit;resize:vertical;min-height:80px;outline:none"></textarea>
+    <button class="btn btn-add" style="background:#0891b2;align-self:flex-end" onclick="bulkImport()">批量导入</button>
+  </div>
+</div>
+
+<div class="section" style="padding-top:0">
+  <div class="search-bar">
+    <span>🔍</span>
+    <input id="search-inp" placeholder="搜索姓名或学号…" oninput="render()" autocomplete="off"/>
+    <span id="search-clear" style="cursor:pointer;display:none" onclick="clearSearch()">✕</span>
+  </div>
+  <div class="search-result" id="search-result"></div>
+  <div class="toolbar">
+    <button class="btn-sm" onclick="loadSample()">载入示例数据</button>
+    <button class="btn-sm" onclick="clearAll()" style="border-color:#fecaca;color:#dc2626">清空全部</button>
+    <span style="font-size:13px;color:#888;margin-left:auto;align-self:center" id="count-label"></span>
+  </div>
+  <table id="student-table">
+    <thead><tr><th>姓名</th><th>学号</th><th>班级</th><th>操作</th></tr></thead>
+    <tbody id="student-tbody"></tbody>
+  </table>
+</div>
+
+<div class="section print-section" id="print-section" style="display:none">
+  <div class="section-title">QR Code 卡片（可打印 / 截图发给老师）</div>
+  <div class="toolbar">
+    <button class="btn-sm" onclick="window.print()">打印</button>
+    <button class="btn-sm" onclick="exportData()">导出数据（给老师）</button>
+  </div>
+  <div class="print-grid" id="print-grid"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const PRELOADED = [{"name": "李月丽", "sid": "1221128", "cls": "F2"}, {"name": "刘勇杰", "sid": "1221129", "cls": "F2"}, {"name": "林桓伊", "sid": "1221130", "cls": "F2"}, {"name": "韩祖恩", "sid": "1221131", "cls": "F2"}, {"name": "黄浚玮", "sid": "1221133", "cls": "F2"}, {"name": "魏杏盈", "sid": "1221135", "cls": "F2"}, {"name": "孙淇煊", "sid": "1221136", "cls": "F2"}, {"name": "黄昊霖", "sid": "0121320", "cls": "F2"}, {"name": "刘佳峻", "sid": "0121337", "cls": "F2"}, {"name": "廖杏琦", "sid": "1221347", "cls": "F2"}, {"name": "邱宇泽", "sid": "0021391", "cls": "F2"}, {"name": "何汶儒", "sid": "1221414", "cls": "F2"}, {"name": "陈瑞玉", "sid": "1221453", "cls": "F2"}, {"name": "郑棋昇", "sid": "1221496", "cls": "F2"}, {"name": "陈骏予", "sid": "1221527", "cls": "F2"}, {"name": "吕昊熹", "sid": "1321552", "cls": "F2"}, {"name": "林喻千", "sid": "1221570", "cls": "F2"}, {"name": "吴", "sid": "1222625", "cls": "F2"}, {"name": "陈翎颐", "sid": "1222626", "cls": "F2"}, {"name": "陈念铭", "sid": "1222627", "cls": "F2"}, {"name": "徐敬恩", "sid": "1222628", "cls": "F2"}, {"name": "谭淇惠", "sid": "1122639", "cls": "F2"}, {"name": "廖紫晴", "sid": "1222707", "cls": "F2"}, {"name": "孙慧颖", "sid": "1222713", "cls": "F2"}, {"name": "侯心惠", "sid": "1222714", "cls": "F2"}, {"name": "林鸿铭", "sid": "1222716", "cls": "F2"}, {"name": "陈籽彤", "sid": "1222734", "cls": "F2"}, {"name": "程淑欢", "sid": "1222763", "cls": "F2"}, {"name": "叶铭俊", "sid": "1222770", "cls": "F2"}, {"name": "侯昊汛", "sid": "1222784", "cls": "F2"}, {"name": "侯昭利", "sid": "1222785", "cls": "F2"}, {"name": "陈政鑫", "sid": "1222790", "cls": "F2"}, {"name": "林芯彤", "sid": "1222795", "cls": "F2"}, {"name": "JORDAN JOSE THESEIRA", "sid": "1222800", "cls": "F2"}, {"name": "杨宝儿", "sid": "1222820", "cls": "F2"}, {"name": "罗俊峰", "sid": "1222825", "cls": "F2"}, {"name": "尤彩琳", "sid": "1222830", "cls": "F2"}, {"name": "黄恩琦", "sid": "1222838", "cls": "F2"}, {"name": "叶歆茴", "sid": "1222845", "cls": "F2"}, {"name": "陈有善", "sid": "1222861", "cls": "F2"}, {"name": "钟凯丽", "sid": "1222870", "cls": "F2"}, {"name": "苏毅德", "sid": "1222882", "cls": "F2"}, {"name": "李佩镗", "sid": "1222894", "cls": "F2"}, {"name": "李铭哲", "sid": "1222895", "cls": "F2"}, {"name": "马吟瑄", "sid": "1222898", "cls": "F2"}, {"name": "黄贤政", "sid": "1122900", "cls": "F2"}, {"name": "黄昌城", "sid": "1222914", "cls": "F2"}, {"name": "叶晨浩", "sid": "1222920", "cls": "F2"}, {"name": "陈宇恩", "sid": "1222932", "cls": "F2"}, {"name": "侯思颖", "sid": "1222934", "cls": "F2"}, {"name": "林胎菲", "sid": "1222935", "cls": "F2"}, {"name": "杨应佳", "sid": "1222946", "cls": "F2"}, {"name": "许恩慈", "sid": "1222959", "cls": "F2"}, {"name": "吴楷恒", "sid": "1222972", "cls": "F2"}, {"name": "温洁谊", "sid": "1222986", "cls": "F2"}, {"name": "颜绍恩", "sid": "12231017", "cls": "F2"}, {"name": "梁恩錡", "sid": "12231034", "cls": "F2"}, {"name": "朱茵镁", "sid": "12231037", "cls": "F2"}, {"name": "骆宣柠", "sid": "12231062", "cls": "F2"}, {"name": "黄锐泽", "sid": "12231070", "cls": "F2"}, {"name": "黄韦宾", "sid": "12231071", "cls": "F2"}, {"name": "杨鑫琳", "sid": "12231087", "cls": "F2"}, {"name": "朱鈵宇", "sid": "12231092", "cls": "F2"}, {"name": "潘舒怡", "sid": "12231101", "cls": "F2"}, {"name": "谢文丰", "sid": "11231115", "cls": "F2"}, {"name": "詹嘉琪", "sid": "12231116", "cls": "F2"}, {"name": "颜兴沩", "sid": "12231118", "cls": "F2"}, {"name": "许珈璇", "sid": "12231125", "cls": "F2"}, {"name": "梁可欣", "sid": "12231154", "cls": "F2"}, {"name": "叶峻希", "sid": "72231192", "cls": "F2"}, {"name": "林妙恩", "sid": "12231206", "cls": "F2"}, {"name": "萧润锶", "sid": "12231208", "cls": "F2"}, {"name": "熊家焌", "sid": "12231209", "cls": "F2"}, {"name": "陈首裿", "sid": "12231234", "cls": "F2"}, {"name": "赖铭森", "sid": "12231246", "cls": "F2"}, {"name": "廖峻杰", "sid": "12231247", "cls": "F2"}, {"name": "陈仪凌", "sid": "12231249", "cls": "F2"}, {"name": "陈柔伊", "sid": "12231283", "cls": "F2"}, {"name": "王煜辰", "sid": "12231305", "cls": "F2"}, {"name": "吴净鈺", "sid": "12231315", "cls": "F2"}, {"name": "黄志文", "sid": "04231329", "cls": "F2"}, {"name": "许伟义", "sid": "12241343", "cls": "F2"}, {"name": "柯博弈", "sid": "12241352", "cls": "F2"}, {"name": "黄艾薇", "sid": "11241359", "cls": "F2"}, {"name": "陈昱瑞", "sid": "12241401", "cls": "F2"}, {"name": "陈芷楹", "sid": "12241421", "cls": "F2"}, {"name": "游祉萱", "sid": "12241447", "cls": "F2"}, {"name": "陈亭雅", "sid": "12241449", "cls": "F2"}, {"name": "林洁瑜", "sid": "12241457", "cls": "F2"}, {"name": "颜妤涵", "sid": "12241465", "cls": "F2"}, {"name": "陈缘恩", "sid": "12241473", "cls": "F2"}, {"name": "张恩淇", "sid": "12241475", "cls": "F2"}, {"name": "梁静雯", "sid": "12241492", "cls": "F2"}, {"name": "马子晴", "sid": "12241513", "cls": "F2"}, {"name": "林珠琳", "sid": "12241539", "cls": "F2"}, {"name": "刘洺邑", "sid": "12241557", "cls": "F2"}, {"name": "李杰城", "sid": "12241558", "cls": "F2"}, {"name": "李铭则", "sid": "12241590", "cls": "F2"}, {"name": "陈紫煊", "sid": "12241607", "cls": "F2"}, {"name": "邱钰铭", "sid": "12241608", "cls": "F2"}, {"name": "符策锋", "sid": "12241612", "cls": "F2"}, {"name": "张芷欣", "sid": "12241613", "cls": "F2"}, {"name": "卓俊言", "sid": "12241614", "cls": "F2"}, {"name": "李隽浩", "sid": "12241617", "cls": "F2"}, {"name": "林昭亦", "sid": "12251619", "cls": "F2"}, {"name": "陈姵慈", "sid": "12251620", "cls": "F2"}, {"name": "颜乐萤", "sid": "12251621", "cls": "F2"}, {"name": "黄宇敬", "sid": "12251625", "cls": "F2"}, {"name": "辜钰祚", "sid": "12251634", "cls": "F2"}, {"name": "陈紫欣", "sid": "12251640", "cls": "F2"}, {"name": "颜伟哲", "sid": "12251641", "cls": "F2"}, {"name": "徐柔熙", "sid": "12251643", "cls": "F2"}, {"name": "唐敬挥", "sid": "12251655", "cls": "F2"}, {"name": "吴凭恩", "sid": "12251659", "cls": "F2"}, {"name": "周欣蕙", "sid": "00251660", "cls": "F2"}, {"name": "郭俊阳", "sid": "00251665", "cls": "F2"}, {"name": "赖嘉婕", "sid": "12251668", "cls": "F2"}, {"name": "陈健壕", "sid": "11251674", "cls": "F2"}, {"name": "王思恩", "sid": "19251677", "cls": "F2"}, {"name": "黄昱智", "sid": "12251679", "cls": "F2"}, {"name": "张旨乐", "sid": "12251682", "cls": "F2"}, {"name": "廖汶莹", "sid": "12251684", "cls": "F2"}, {"name": "范诚顺", "sid": "12251686", "cls": "F2"}, {"name": "莫骏星", "sid": "12251688", "cls": "F2"}, {"name": "陈愃仁", "sid": "12251691", "cls": "F2"}, {"name": "陈俊权", "sid": "12251708", "cls": "F2"}, {"name": "官志铉", "sid": "12251710", "cls": "F2"}, {"name": "郑伊惠", "sid": "12251711", "cls": "F2"}, {"name": "叶韦恩", "sid": "12251712", "cls": "F2"}, {"name": "张光权", "sid": "12251713", "cls": "F2"}, {"name": "邱文君", "sid": "12251715", "cls": "F2"}, {"name": "何禹彤", "sid": "12251725", "cls": "F2"}, {"name": "陆伶贤", "sid": "12251726", "cls": "F2"}, {"name": "邱芷芊", "sid": "12251733", "cls": "F2"}, {"name": "尤健森", "sid": "12251735", "cls": "F2"}, {"name": "陈楷森", "sid": "12251736", "cls": "F2"}, {"name": "苏琪拉", "sid": "12251738", "cls": "F2"}, {"name": "陈汶耀", "sid": "12251739", "cls": "F2"}, {"name": "刘如意", "sid": "00251740", "cls": "F2"}, {"name": "傅子敬", "sid": "12251742", "cls": "F2"}, {"name": "胡宗浩", "sid": "12251748", "cls": "F2"}, {"name": "陈佳宣", "sid": "12251753", "cls": "F2"}, {"name": "陈煜萱", "sid": "12251755", "cls": "F2"}, {"name": "陈宥霖", "sid": "12251756", "cls": "F2"}, {"name": "郑丽琪", "sid": "12251759", "cls": "F2"}, {"name": "王科盛", "sid": "00251762", "cls": "F2"}, {"name": "廖涵湘", "sid": "12251767", "cls": "F2"}, {"name": "林桂泽", "sid": "12251770", "cls": "F2"}, {"name": "刘兆恩", "sid": "12251774", "cls": "F2"}, {"name": "郑胜浩", "sid": "12251794", "cls": "F2"}, {"name": "林宇程", "sid": "12251803", "cls": "F2"}, {"name": "吴芷绮", "sid": "12251808", "cls": "F2"}, {"name": "王愷琪", "sid": "12251812", "cls": "F2"}, {"name": "杨智杰", "sid": "12251815", "cls": "F2"}, {"name": "黄睿怡", "sid": "12251834", "cls": "F2"}, {"name": "Natalie Koh", "sid": "12251837", "cls": "F2"}, {"name": "吴楷杰", "sid": "12251838", "cls": "F2"}, {"name": "张文镳", "sid": "12251839", "cls": "F2"}, {"name": "王语暄", "sid": "12251849", "cls": "F2"}, {"name": "林秋彤", "sid": "12251852", "cls": "F2"}, {"name": "何宜安", "sid": "12251856", "cls": "F2"}, {"name": "叶替盈", "sid": "12251863", "cls": "F2"}, {"name": "陈彦文", "sid": "12261892", "cls": "F2"}, {"name": "姚祉希", "sid": "12261902", "cls": "F2"}, {"name": "颜昱颉", "sid": "12261907", "cls": "F2"}, {"name": "谢芷萱", "sid": "12261912", "cls": "F2"}, {"name": "林仪哲", "sid": "12261918", "cls": "F2"}, {"name": "廖宇翔", "sid": "12261919", "cls": "F2"}, {"name": "李宇轩", "sid": "12261927", "cls": "F2"}, {"name": "沈雨煌", "sid": "12261936", "cls": "F2"}, {"name": "卓嘉钰", "sid": "00261947", "cls": "F2"}, {"name": "卢昀亨", "sid": "12261958", "cls": "F2"}, {"name": "刘秋慧", "sid": "12261960", "cls": "F2"}];
+let students = JSON.parse(localStorage.getItem('hq_students')||'null');
+if(!students || students.length === 0){
+  students = PRELOADED.map(s=>s);
+  localStorage.setItem('hq_students', JSON.stringify(students));
+}
+
+function save(){ localStorage.setItem('hq_students', JSON.stringify(students)) }
+
+function addStudent(){
+  const name = document.getElementById('inp-name').value.trim();
+  const sid = document.getElementById('inp-sid').value.trim().toUpperCase();
+  const cls = document.getElementById('inp-class').value.trim();
+  if(!name||!sid){ alert('请填写姓名和学号'); return; }
+  if(students.find(s=>s.sid===sid)){ alert('学号已存在：'+sid); return; }
+  students.push({name,sid,cls});
+  save(); render();
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-sid').value='';
+  document.getElementById('inp-class').value='';
+  document.getElementById('inp-name').focus();
+}
+
+function bulkImport(){
+  const lines = document.getElementById('inp-bulk').value.trim().split('\n');
+  let added=0, skipped=0;
+  lines.forEach(line=>{
+    const parts = line.split(',').map(s=>s.trim());
+    if(parts.length<2) return;
+    const [name,sid,cls=''] = parts;
+    const sidUp = sid.toUpperCase();
+    if(!name||!sidUp||students.find(s=>s.sid===sidUp)){skipped++;return;}
+    students.push({name,sid:sidUp,cls});
+    added++;
+  });
+  save(); render();
+  document.getElementById('inp-bulk').value='';
+  alert(`导入完成：成功 ${added} 人，跳过 ${skipped} 人`);
+}
+
+function editStudent(sid) {
+  const s = students.find(x => x.sid === sid);
+  if (!s) return;
+  const cell = document.getElementById('name-cell-' + sid);
+  const oldName = s.name;
+  // Replace cell with inline input
+  cell.innerHTML = `
+    <input id="edit-inp-${sid}" value="${oldName}" style="border:1.5px solid #6366f1;border-radius:7px;padding:4px 8px;font-size:14px;font-family:inherit;outline:none;width:100%;max-width:200px"/>
+    <button class="copy-btn" onclick="saveEdit('${sid}')" style="background:#6366f1;color:white;border-color:#6366f1;margin-left:4px">保存</button>
+    <button class="copy-btn" onclick="cancelEdit('${sid}','${oldName.replace(/'/g,"\\'")}'')" style="margin-left:2px">取消</button>
+  `;
+  const inp = document.getElementById('edit-inp-' + sid);
+  inp.focus(); inp.select();
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveEdit(sid);
+    if (e.key === 'Escape') cancelEdit(sid, oldName);
+  });
+}
+
+function saveEdit(sid) {
+  const inp = document.getElementById('edit-inp-' + sid);
+  if (!inp) return;
+  const newName = inp.value.trim();
+  if (!newName) { alert('名字不能为空'); inp.focus(); return; }
+  const s = students.find(x => x.sid === sid);
+  if (s) { s.name = newName; save(); render(); }
+}
+
+function cancelEdit(sid, oldName) {
+  const cell = document.getElementById('name-cell-' + sid);
+  if (cell) cell.innerHTML = `<strong>${oldName}</strong>`;
+}
+
+function removeStudent(sid){
+  if(!confirm('删除该学生？')) return;
+  students = students.filter(s=>s.sid!==sid);
+  save(); render();
+}
+
+function loadSample(){
+  const sample = [
+    {name:'陈伟',sid:'S001',cls:'一班'},{name:'李明',sid:'S002',cls:'一班'},
+    {name:'王芳',sid:'S003',cls:'一班'},{name:'张伟',sid:'S004',cls:'一班'},
+    {name:'刘洋',sid:'S005',cls:'一班'},{name:'陈静',sid:'S006',cls:'二班'},
+    {name:'杨帆',sid:'S007',cls:'二班'},{name:'赵磊',sid:'S008',cls:'二班'},
+    {name:'黄丽',sid:'S009',cls:'二班'},{name:'孙浩',sid:'S010',cls:'二班'},
+  ];
+  sample.forEach(s=>{ if(!students.find(x=>x.sid===s.sid)) students.push(s); });
+  save(); render();
+}
+
+function clearAll(){
+  if(!confirm('清空所有学生数据？')) return;
+  students=[]; save(); render();
+}
+
+function exportData(){
+  const data = JSON.stringify({_type:'qr_student_export', version:1, students, exported: new Date().toISOString()}, null, 2);
+  const blob = new Blob([data],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'students_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+}
+
+function makeQR(el, text, size){
+  el.innerHTML='';
+  try{ new QRCode(el,{text,width:size,height:size,correctLevel:QRCode.CorrectLevel.M}); }
+  catch(e){ el.textContent=text; }
+}
+
+function copyID(sid, btn) {
+  navigator.clipboard.writeText(sid).then(() => {
+    btn.textContent = '✓ 已复制';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1500);
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = sid; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent = '✓ 已复制'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+function clearSearch() {
+  document.getElementById('search-inp').value = '';
+  document.getElementById('search-clear').style.display = 'none';
+  render();
+}
+
+function highlight(text, q) {
+  if (!q) return text;
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  return text.replace(re, '<mark style="background:#fef08a;border-radius:2px;padding:0 1px">$1</mark>');
+}
+
+function render(){
+  const tbody = document.getElementById('student-tbody');
+  const q = (document.getElementById('search-inp')?.value || '').trim().toLowerCase();
+  document.getElementById('search-clear').style.display = q ? 'inline' : 'none';
+
+  const filtered = q
+    ? students.filter(s => s.name.toLowerCase().includes(q) || s.sid.toLowerCase().includes(q))
+    : students;
+
+  document.getElementById('count-label').textContent = students.length ? students.length+' 位学生' : '';
+  document.getElementById('search-result').textContent = q ? `找到 ${filtered.length} 位（共 ${students.length} 位）` : '';
+
+  if(!students.length){
+    tbody.innerHTML='<tr><td colspan="4"><div class="empty">暂无学生，请添加或载入示例</div></td></tr>';
+    document.getElementById('print-section').style.display='none';
+    return;
+  }
+  if(filtered.length === 0){
+    tbody.innerHTML='<tr><td colspan="4"><div class="empty">没有符合「'+q+'」的学生</div></td></tr>';
+    document.getElementById('print-section').style.display='none';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(s=>`
+    <tr id="row-${s.sid}">
+      <td id="name-cell-${s.sid}"><strong>${highlight(s.name, q)}</strong></td>
+      <td>
+        <span class="sid-pill">${highlight(s.sid, q)}</span>
+        <button class="copy-btn" onclick="copyID('${s.sid}', this)">复制</button>
+      </td>
+      <td>${s.cls||'—'}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="btn-sm" onclick="editStudent('${s.sid}')" style="color:#2563eb;border-color:#bfdbfe">改名</button>
+        <button class="btn-sm btn-danger" onclick="removeStudent('${s.sid}')">删除</button>
+      </td>
+    </tr>
+  `).join('');
+
+  // Only render QR grid when not searching (too many cards)
+  document.getElementById('print-section').style.display = q ? 'none' : 'block';
+  if(!q){
+    const pg = document.getElementById('print-grid');
+    pg.innerHTML='';
+    students.forEach(s=>{
+      const card = document.createElement('div');
+      card.className='pcard';
+      card.innerHTML=`<div id="pqr-${s.sid}" class="pcard-qr"></div><div class="pcard-name">${s.name}</div><div class="pcard-sid">${s.sid}</div>${s.cls?'<div class="pcard-class">'+s.cls+'</div>':''}`;
+      pg.appendChild(card);
+      setTimeout(()=>makeQR(document.getElementById('pqr-'+s.sid), s.sid, 120), 0);
+    });
+  }
+}
+
+document.getElementById('inp-sid').addEventListener('keydown',e=>{ if(e.key==='Enter') addStudent(); });
+document.getElementById('inp-name').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('inp-sid').focus(); });
+
+// ══ CLOUD SYNC (QR) ══
+let qrSyncUrl = localStorage.getItem('sync_url')||'https://script.google.com/macros/s/AKfycbzo-kk9hZ7WrqByKkAZvnR8QqMiXPe6A7obLcVzW90jpIBlIYYXYA_Z19S-pIxYi0p6uA/exec';
+let qrSyncName = localStorage.getItem('sync_name_qr')||'F2学生名单';
+let qrSyncTimer = null;
+let qrLastHash = '';
+
+function saveQRSyncCfg(){
+  qrSyncUrl=document.getElementById('sync-url-inp')?.value.trim()||qrSyncUrl;
+  qrSyncName=document.getElementById('qr-name-inp')?.value.trim()||qrSyncName;
+  localStorage.setItem('sync_url',qrSyncUrl);
+  localStorage.setItem('sync_name_qr',qrSyncName);
+  startQRAutoSync();
+}
+
+function setQRStatus(state,msg){
+  const el=document.getElementById('qr-sync-status'); if(!el) return;
+  const map={ok:['ss-ok',msg||'☁️ 已同步'],syncing:['ss-syncing','同步中…'],err:['ss-err',msg||'失败'],idle:['ss-idle','未连接']};
+  const [cls,text]=map[state]||map.idle;
+  el.className='sync-status '+cls; el.textContent=text;
+}
+
+function qrHash(){let s=JSON.stringify(students),h=0;for(let i=0;i<s.length;i++)h=(Math.imul(31,h)+s.charCodeAt(i))|0;return h.toString();}
+
+async function syncQRNow(silent=false){
+  saveQRSyncCfg();
+  if(!qrSyncUrl){if(!silent)setQRStatus('idle');return;}
+  const hash=qrHash();
+  if(silent&&hash===qrLastHash) return;
+  setQRStatus('syncing');
+  try{
+    const r=await fetch(qrSyncUrl,{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({action:'push_qr',sourceName:qrSyncName,students,exported:new Date().toISOString()})});
+    const d=await r.json();
+    if(d.ok){qrLastHash=hash;setQRStatus('ok','☁️ '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' 已同步');if(!silent)alert('✓ '+d.message);}
+    else{setQRStatus('err',d.error);if(!silent)alert('同步失败：'+d.error);}
+  }catch(e){setQRStatus('err','网络错误');if(!silent)alert('网络错误：'+e.message);}
+}
+
+async function testQRConn(){
+  saveQRSyncCfg();
+  if(!qrSyncUrl){alert('请先填写同步地址');return;}
+  setQRStatus('syncing');
+  try{
+    const r=await fetch(qrSyncUrl+'?action=ping');
+    const d=await r.json();
+    if(d.ok){setQRStatus('ok','✓ 连接成功');alert('✓ 连接成功！');}
+    else setQRStatus('err',d.error||'失败');
+  }catch(e){setQRStatus('err','无法连接');}
+}
+
+function startQRAutoSync(){clearInterval(qrSyncTimer);if(!qrSyncUrl)return;qrSyncTimer=setInterval(()=>syncQRNow(true),60000);}
+
+const _origSave=save;
+function save(){_origSave();clearTimeout(window._qrDebounce);window._qrDebounce=setTimeout(()=>syncQRNow(true),2000);}
+
+function initQRSync(){
+  qrSyncUrl=localStorage.getItem('sync_url')||'https://script.google.com/macros/s/AKfycbzo-kk9hZ7WrqByKkAZvnR8QqMiXPe6A7obLcVzW90jpIBlIYYXYA_Z19S-pIxYi0p6uA/exec';
+  qrSyncName=localStorage.getItem('sync_name_qr')||'F2学生名单';
+  const ui=document.getElementById('sync-url-inp'),ni=document.getElementById('qr-name-inp');
+  if(ui&&qrSyncUrl)ui.value=qrSyncUrl;
+  if(ni)ni.value=qrSyncName;
+  if(qrSyncUrl){setQRStatus('ok','已配置');startQRAutoSync();}
+  else setQRStatus('idle');
+}
+
+render();
+initQRSync();
+</script>
+</body>
+</html>

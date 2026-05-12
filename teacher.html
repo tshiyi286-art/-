@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>老师点名簿</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#111;min-height:100vh}
+
+/* ── Header ── */
+header{background:white;border-bottom:1px solid #e5e5e5;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-left h1{font-size:16px;font-weight:800}
+.badge{font-size:11px;background:#dcfce7;color:#166534;padding:3px 10px;border-radius:99px;font-weight:700}
+.subtitle{font-size:12px;color:#888}
+
+/* ── Group selector bar ── */
+.group-bar{background:white;border-bottom:1px solid #eee;padding:10px 16px;display:flex;align-items:center;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:53px;z-index:199}
+.group-bar::-webkit-scrollbar{display:none}
+.group-pill{font-size:13px;font-weight:700;padding:6px 14px;border-radius:99px;border:1.5px solid #e5e5e5;background:white;color:#555;cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
+.group-pill.active{background:#111;color:white;border-color:#111}
+.group-pill.add-btn{background:#f0fdf4;color:#16a34a;border-color:#bbf7d0;font-size:18px;padding:4px 12px;line-height:1}
+
+/* ── Empty state ── */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;text-align:center;color:#aaa}
+.empty-state .ei{font-size:48px;margin-bottom:16px}
+.empty-state h2{font-size:18px;font-weight:700;color:#333;margin-bottom:6px}
+.empty-state p{font-size:14px;line-height:1.7;max-width:280px}
+
+/* ── Tabs within group ── */
+.tabs-main{display:flex;border-bottom:1px solid #e5e5e5;background:white}
+.tab-main{flex:1;padding:11px;text-align:center;font-size:14px;font-weight:600;color:#888;cursor:pointer;border-bottom:2px solid transparent}
+.tab-main.active{color:#111;border-bottom-color:#111}
+
+.page{display:none;padding:14px}
+.page.active{display:block}
+
+/* ── Common ── */
+.card{background:white;border-radius:12px;border:1px solid #eee;padding:14px;margin-bottom:12px}
+.card h3{font-size:14px;font-weight:700;margin-bottom:4px}
+.card p{font-size:13px;color:#666;margin-bottom:10px;line-height:1.5}
+.row-inp{display:flex;gap:8px;flex-wrap:wrap}
+.row-inp input,.row-inp select{flex:1;min-width:100px;border:1px solid #e5e5e5;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;outline:none}
+.row-inp input:focus,.row-inp select:focus{border-color:#16a34a}
+.btn{padding:9px 16px;border-radius:8px;border:none;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn-green{background:#16a34a;color:white}
+.btn-green:hover{background:#15803d}
+.btn-blue{background:#2563eb;color:white}
+.btn-blue:hover{background:#1d4ed8}
+.btn-gray{background:white;color:#555;border:1px solid #e5e5e5}
+.btn-gray:hover{background:#f5f5f5}
+.btn-red{background:white;color:#dc2626;border:1px solid #fecaca}
+.btn-red:hover{background:#fee2e2}
+.btn-full{width:100%;justify-content:center;margin-top:8px;padding:11px}
+.chips{display:flex;flex-direction:column;gap:4px;margin-top:4px;max-height:320px;overflow-y:auto}
+.chip{font-size:13px;padding:7px 10px;border-radius:8px;background:#f9fafb;border:1px solid #eee;display:flex;align-items:center;gap:8px}
+.chip-name{flex:1;font-weight:600;color:#111}
+.chip-sid{font-size:11px;color:#888;font-family:monospace}
+.chip-del{font-size:13px;color:#dc2626;cursor:pointer;padding:1px 6px;border-radius:5px;border:none;background:none;line-height:1;flex-shrink:0}
+.chip-del:hover{background:#fee2e2}
+
+/* ── Stats ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#f9fafb;border-radius:8px;padding:9px 4px;text-align:center;border:1px solid #eee}
+.stat-n{font-size:20px;font-weight:800}
+.g{color:#16a34a}.r{color:#dc2626}.b{color:#2563eb}
+.stat-l{font-size:10px;color:#999;margin-top:1px}
+.prog{height:5px;background:#e5e5e5;border-radius:99px;overflow:hidden;margin-bottom:10px}
+.prog-fill{height:100%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:99px;transition:width .4s}
+
+/* ── Scan controls ── */
+.scan-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#scan-btn{padding:9px 16px;font-size:13px;font-weight:700;background:#111;color:white;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;flex-shrink:0}
+#scan-btn.scanning{background:#dc2626}
+.sess-inp{display:flex;gap:6px;flex:1;min-width:220px}
+.sess-inp input{flex:1;border:1px solid #e5e5e5;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none}
+.sess-inp input:focus{border-color:#16a34a}
+.camera-box{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:280px;height:280px;border-radius:16px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.45);z-index:300;border:3px solid #16a34a;touch-action:none;cursor:grab}
+.camera-box.dragging{cursor:grabbing;transition:none!important}
+.camera-box.open{display:block}
+.cam-close{position:absolute;top:4px;right:6px;color:white;font-size:16px;cursor:pointer;z-index:10;text-shadow:0 1px 3px rgba(0,0,0,.6);line-height:1}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+#canvas{display:none}
+.scan-line{position:absolute;left:5%;right:5%;height:2px;background:#16a34a;animation:sl 2s ease-in-out infinite;box-shadow:0 0 6px #16a34a}
+@keyframes sl{0%,100%{top:15%}50%{top:85%}}
+.cam-hint{position:absolute;bottom:5px;left:0;right:0;text-align:center;color:white;font-size:9px;opacity:.8}
+.scan-flash{position:fixed;inset:0;background:rgba(0,255,100,.25);z-index:299;pointer-events:none;opacity:0;transition:opacity .1s}
+.scan-flash.flash{opacity:1}
+.toast{margin-top:8px;padding:9px 14px;border-radius:8px;font-size:13px;font-weight:600;text-align:center;display:none}
+.toast.show{display:block}
+.toast.ok{background:#dcfce7;color:#166534}
+.toast.dup{background:#fef9c3;color:#854d0e}
+.toast.err{background:#fee2e2;color:#991b1b}
+
+/* ── Session switcher ── */
+.sess-switcher{margin-top:10px;display:none}
+.sess-switcher-label{font-size:11px;color:#888;font-weight:600;margin-bottom:5px}
+.sess-list{display:flex;flex-direction:column;gap:5px;max-height:180px;overflow-y:auto}
+.sess-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f9fafb;border-radius:7px;border:1.5px solid #eee;cursor:pointer}
+.sess-item.active-sess{border-color:#16a34a;background:#f0fdf4}
+.sess-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sess-dot.on{background:#16a34a}.sess-dot.off{background:#ddd}
+.sess-label{flex:1;font-size:13px;font-weight:600}
+.sess-date{font-size:11px;color:#999}
+.sess-del{font-size:11px;color:#dc2626;cursor:pointer;padding:2px 6px;border-radius:4px}
+.sess-del:hover{background:#fee2e2}
+
+/* ── Attendance grid ── */
+.grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid #e2e8f0;background:white;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:10px}
+table.att{border-collapse:collapse;min-width:100%;font-size:12px}
+.att th,.att td{border:1px solid #e2e8f0;white-space:nowrap}
+.att th{background:#1e3a5f;color:white;font-weight:700;font-size:10px;padding:6px 8px;text-align:center;position:sticky;top:0;z-index:10}
+.att th.th-no{min-width:32px;width:32px}
+.att th.th-name{min-width:80px;text-align:left;padding-left:10px}
+.att th.th-sess{min-width:66px;background:#c2410c;font-size:9px;line-height:1.4;padding:4px 5px}
+.att th.th-sess.cur{background:#ea580c}
+.att th.th-tot{min-width:48px;background:#1d4ed8}
+.att th.th-rate{min-width:48px;background:#1d4ed8}
+.att td{padding:5px 7px;text-align:center;font-size:12px;vertical-align:middle}
+.att td.td-no{color:#bbb;font-size:10px}
+.att td.td-name{text-align:left;padding-left:10px;font-weight:600;font-size:13px}
+.att td.td-tot{font-weight:700;color:#1d4ed8;background:#eff6ff}
+.att td.td-rate{font-weight:700;background:#eff6ff}
+.att tbody tr:nth-child(even) td{background:#f8fafc}
+.att tbody tr:nth-child(even) .td-tot,.att tbody tr:nth-child(even) .td-rate{background:#dbeafe}
+.c-ok{background:#dcfce7!important;color:#166534;font-weight:700;font-size:13px}
+.c-no{background:#fee2e2!important;color:#dc2626;cursor:pointer}
+.c-no:hover{background:#fecaca!important}
+.c-rsn{background:#fef9c3!important;color:#92400e;font-size:9px;cursor:pointer;line-height:1.3;padding:2px 3px}
+.rate-h{color:#16a34a!important}.rate-m{color:#d97706!important}.rate-l{color:#dc2626!important}
+
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:8px 12px;background:white;border-radius:8px;border:1px solid #eee;margin-bottom:10px}
+.li{display:flex;align-items:center;gap:4px;font-size:10px;color:#666}
+.ld{width:14px;height:14px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:9px}
+.export-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+
+/* ── Group modal ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;padding:40px 16px;overflow-y:auto}
+.modal-bg.open{display:block}
+.modal{background:white;border-radius:14px;padding:20px;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.modal h2{font-size:16px;font-weight:800}
+.modal-inp{display:flex;flex-direction:column;gap:8px}
+.modal-inp label{font-size:12px;font-weight:700;color:#555}
+.modal-inp input,.modal-inp select{border:1px solid #e5e5e5;border-radius:8px;padding:9px 12px;font-size:14px;font-family:inherit;outline:none}
+.modal-inp input:focus,.modal-inp select:focus{border-color:#16a34a}
+.modal-btns{display:flex;gap:8px}
+.modal-btns button{flex:1;padding:11px;border-radius:8px;border:none;font-size:14px;font-weight:700;cursor:pointer}
+.mbtn-cancel{background:#f5f5f5;color:#555}
+.mbtn-save{background:#111;color:white}
+
+/* Reason modal */
+.rmodal{background:white;border-radius:14px;padding:20px;max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.rmodal-hd{display:flex;align-items:center;gap:10px}
+.rav{width:40px;height:40px;border-radius:50%;background:#fee2e2;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#dc2626;flex-shrink:0}
+.rname{font-size:16px;font-weight:700}
+.rsid{font-size:11px;color:#888;margin-top:1px}
+.rsess{font-size:11px;color:#6366f1;font-weight:600;margin-top:1px}
+.rlabel{font-size:12px;font-weight:700;color:#444;margin-bottom:6px}
+.chips-row{display:flex;flex-wrap:wrap;gap:6px}
+.rc{font-size:12px;padding:5px 12px;border-radius:99px;border:1px solid #e5e5e5;background:white;color:#555;cursor:pointer}
+.rc:hover{border-color:#d97706;color:#92400e}
+.rc.sel{border-color:#d97706;background:#fde68a;color:#92400e;font-weight:700}
+.rmodal textarea{width:100%;border:1px solid #e5e5e5;border-radius:8px;padding:9px 10px;font-size:13px;font-family:inherit;resize:none;outline:none}
+.rmodal textarea:focus{border-color:#d97706}
+.rmodal-btns{display:flex;gap:8px}
+.rb-cancel{flex:1;padding:10px;border-radius:8px;border:1px solid #e5e5e5;background:white;font-size:13px;font-weight:700;color:#555;cursor:pointer}
+.rb-save{flex:2;padding:10px;border-radius:8px;border:none;background:#111;font-size:13px;font-weight:700;color:white;cursor:pointer}
+.rb-clear{font-size:11px;color:#dc2626;background:none;border:none;cursor:pointer;padding:3px 8px;border-radius:5px;display:block;margin:0 auto}
+.rb-clear:hover{background:#fee2e2}
+
+@media print{
+  header,.group-bar,.tabs-main,.scan-top-card,.legend,.export-bar,.sess-switcher{display:none!important}
+  body{background:white}
+  .page{display:block!important;padding:6px}
+  .grid-wrap{box-shadow:none}
+  .att th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .c-ok{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .c-rsn{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+.sync-bar{background:#f0fdf4;border-bottom:1px solid #bbf7d0;padding:8px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:97px;z-index:197}
+.sync-bar label{font-size:12px;font-weight:700;color:#166534;white-space:nowrap}
+.sync-url-inp{flex:1;min-width:140px;border:1px solid #bbf7d0;border-radius:7px;padding:6px 10px;font-size:12px;font-family:inherit;outline:none;background:white}
+.sync-url-inp:focus{border-color:#16a34a}
+.sync-status{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;flex-shrink:0}
+.ss-ok{background:#dcfce7;color:#166534}.ss-syncing{background:#fef9c3;color:#854d0e}.ss-err{background:#fee2e2;color:#991b1b}.ss-idle{background:#f3f4f6;color:#888}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="header-left">
+    <h1>点名簿</h1>
+    <span class="badge" id="hdr-badge">老师</span>
+  </div>
+  <div>
+    <div id="hdr-title" style="font-size:14px;font-weight:700;color:#111;text-align:right"></div>
+    <div class="subtitle" id="hdr-sub"></div>
+  </div>
+</header>
+
+<!-- ── Group bar ── -->
+<div class="group-bar" id="group-bar">
+  <div class="group-pill add-btn" onclick="openGroupModal(null)">＋</div>
+</div>
+
+<!-- ── Empty state (no groups) ── -->
+<div class="empty-state" id="empty-state">
+  <div class="ei">📋</div>
+  <h2>还没有班级组</h2>
+  <p>点击上方「＋」建立你的第一个班级组（例如：数学 F1A）</p>
+</div>
+
+<!-- ── Main content (shown when group selected) ── -->
+<div id="main-content" style="display:none">
+
+  <!-- Tabs -->
+  <div class="tabs-main">
+    <div class="tab-main active" id="tab-setup" onclick="switchTab('setup',this)">设置名单</div>
+    <div class="tab-main" id="tab-scan" onclick="switchTab('scan',this)">点名 / 出席表</div>
+  </div>
+
+  <!-- Sync bar -->
+<div class="sync-bar" id="sync-bar">
+  <label>☁️ 同步：</label>
+  <input class="sync-url-inp" id="sync-url-inp" placeholder="粘贴 Script URL…" oninput="saveSyncCfg()"/>
+  <input class="sync-url-inp" id="sync-name-inp" placeholder="你的名字" style="max-width:110px" oninput="saveSyncCfg()"/>
+  <button class="btn btn-gray" onclick="testSyncConn()" style="font-size:11px;padding:5px 10px">测试</button>
+  <button class="btn btn-green" onclick="syncNow(false)" style="font-size:11px;padding:5px 10px">立即同步</button>
+  <span class="sync-status ss-idle" id="sync-status">未连接</span>
+</div>
+
+<!-- ══ SETUP PAGE ══ -->
+  <div class="page active" id="page-setup">
+
+    <div class="card">
+      <h3>班级组资料</h3>
+      <p>修改后自动保存。</p>
+      <div class="row-inp" style="margin-bottom:8px">
+        <input id="inp-subject" placeholder="科目（如：数学）" oninput="saveGroupMeta()"/>
+        <input id="inp-teacher" placeholder="老师姓名" oninput="saveGroupMeta()"/>
+      </div>
+      <div class="row-inp">
+        <input id="inp-form" placeholder="班级（如：F1A）" oninput="saveGroupMeta()"/>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>方法一：上传学生 QR Code 图片</h3>
+      <p>把总部打印的学生卡片拍照上传，系统自动识别。</p>
+      <div style="border:2px dashed #e5e5e5;border-radius:10px;padding:20px;text-align:center;cursor:pointer;background:white" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.style.borderColor='#16a34a'" ondragleave="this.style.borderColor='#e5e5e5'" ondrop="handleDrop(event)">
+        <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)" style="display:none"/>
+        <div style="font-size:24px;margin-bottom:6px">📷</div>
+        <div style="font-size:13px;font-weight:600;color:#555">点击或拖拽图片</div>
+        <div style="font-size:11px;color:#aaa;margin-top:3px">支持 JPG / PNG · 可多张</div>
+      </div>
+      <canvas id="decode-canvas" style="display:none"></canvas>
+      <div id="scan-progress" style="font-size:12px;color:#888;margin-top:6px;text-align:center"></div>
+    </div>
+
+    <div class="card">
+      <h3>方法二：导入总部 JSON 文件</h3>
+      <p>总部导出的 JSON 数据文件直接上传。</p>
+      <input type="file" id="json-input" accept=".json" onchange="importJSON(this)" style="border:1px solid #e5e5e5;border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;width:100%"/>
+    </div>
+
+    <div class="card">
+      <h3>方法三：手动添加</h3>
+      <div class="row-inp" style="margin-bottom:0">
+        <input id="inp-mname" placeholder="姓名" />
+        <input id="inp-msid" placeholder="学号（如 S001）" style="max-width:140px"/>
+        <button class="btn btn-green" onclick="addManual()">添加</button>
+      </div>
+    </div>
+
+    <div class="card" id="roster-card" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3>已添加 <span id="roster-count" style="color:#16a34a"></span> 位学生</h3>
+        <div style="display:flex;gap:6px">
+          <input id="roster-search" placeholder="搜索…" oninput="renderRoster()" style="border:1px solid #e5e5e5;border-radius:7px;padding:4px 10px;font-size:12px;font-family:inherit;outline:none;width:100px"/>
+          <button class="btn btn-red" onclick="clearRoster()" style="font-size:12px;padding:5px 10px">清空</button>
+        </div>
+      </div>
+      <div id="student-chips"></div>
+      <button class="btn btn-green btn-full" onclick="switchTab('scan',document.getElementById('tab-scan'))">前往出席表 →</button>
+    </div>
+
+    <div class="card" style="border-color:#fecaca;background:#fff5f5">
+      <h3 style="color:#dc2626">⚠ 删除此班级组</h3>
+      <p>删除后该班级组的名单及所有出席记录将永久消失。</p>
+      <button class="btn btn-red btn-full" onclick="deleteCurrentGroup()">删除此班级组</button>
+    </div>
+
+  </div>
+
+  <!-- ══ SCAN PAGE ══ -->
+  <div class="page" id="page-scan">
+
+    <div class="card scan-top-card">
+      <div class="stats">
+        <div class="stat"><div class="stat-n" id="s-total">0</div><div class="stat-l">总人数</div></div>
+        <div class="stat"><div class="stat-n g" id="s-present">0</div><div class="stat-l">已到</div></div>
+        <div class="stat"><div class="stat-n r" id="s-absent">0</div><div class="stat-l">未到</div></div>
+        <div class="stat"><div class="stat-n b" id="s-sessions">0</div><div class="stat-l">节次</div></div>
+      </div>
+      <div class="prog"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+
+      <div class="scan-controls">
+        <div class="sess-inp">
+          <input id="inp-sess-name" placeholder="节次（如：第1节 / Week 1）"/>
+          <input id="inp-sess-date" type="date"/>
+          <button class="btn btn-green" onclick="addSession()">＋节次</button>
+        </div>
+        <button id="scan-btn" onclick="toggleCamera()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          扫码
+        </button>
+      </div>
+
+      <div class="sess-switcher" id="sess-switcher">
+        <div class="sess-switcher-label">节次（点击切换当前点名）</div>
+        <div class="sess-list" id="sess-list"></div>
+      </div>
+
+      <div class="camera-box" id="camera-box">
+        <div id="cam-drag-handle" style="position:absolute;top:0;left:0;right:0;height:28px;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-between;padding:0 10px;z-index:10;cursor:grab">
+          <span style="color:rgba(255,255,255,.7);font-size:11px;user-select:none">⠿ 拖动移位</span>
+          <span onclick="stopCamera()" style="color:white;font-size:15px;cursor:pointer;padding:2px 4px;line-height:1">✕</span>
+        </div>
+        <video id="video" playsinline autoplay muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="scan-line"></div>
+        <div class="cam-hint">对准 QR code</div>
+      </div>
+      <div class="scan-flash" id="scan-flash"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="export-bar">
+      <button class="btn btn-gray" onclick="window.print()">🖨 打印</button>
+      <button class="btn btn-gray" onclick="exportCSV()">📥 CSV</button>
+      <button class="btn btn-blue" onclick="exportForHQ()">📤 导出给总部</button>
+      <button class="btn btn-red" onclick="resetCurrentSession()">重置本节</button>
+    </div>
+
+    <div class="legend">
+      <div class="li"><div class="ld" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">✓</div>已到</div>
+      <div class="li"><div class="ld" style="background:#fee2e2;border:1px solid #fecaca">✕</div>未到（点击填原因）</div>
+      <div class="li"><div class="ld" style="background:#fef9c3;border:1px solid #fde68a">假</div>有原因</div>
+    </div>
+
+    <div id="no-students-msg" style="text-align:center;padding:32px;color:#aaa;font-size:14px;display:none">请先在「设置名单」页添加学生</div>
+    <div id="no-sessions-msg" style="text-align:center;padding:32px;color:#aaa;font-size:14px;display:none">请先新增节次，再开始点名</div>
+
+    <div class="grid-wrap" id="grid-wrap" style="display:none">
+      <table class="att" id="att-table">
+        <thead id="att-head"></thead>
+        <tbody id="att-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Group modal ── -->
+<div class="modal-bg" id="group-modal">
+  <div class="modal">
+    <h2 id="gm-title">新建班级组</h2>
+    <div class="modal-inp">
+      <label>科目</label>
+      <input id="gm-subject" placeholder="例：数学 / English / Science"/>
+      <label>班级 / Form</label>
+      <input id="gm-form" placeholder="例：F1A / Form 2 / 高一甲"/>
+      <label>老师姓名</label>
+      <input id="gm-teacher" placeholder="老师姓名"/>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeGroupModal()">取消</button>
+      <button class="mbtn-save" onclick="saveGroupModal()">建立</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Reason modal ── -->
+<div class="modal-bg" id="reason-modal">
+  <div class="rmodal">
+    <div class="rmodal-hd">
+      <div class="rav" id="m-av"></div>
+      <div>
+        <div class="rname" id="m-name"></div>
+        <div class="rsid" id="m-sid"></div>
+        <div class="rsess" id="m-sess"></div>
+      </div>
+    </div>
+    <div>
+      <div class="rlabel">缺席原因</div>
+      <div class="chips-row">
+        <div class="rc" onclick="selChip(this,'病假')">病假</div>
+        <div class="rc" onclick="selChip(this,'事假')">事假</div>
+        <div class="rc" onclick="selChip(this,'迟到')">迟到</div>
+        <div class="rc" onclick="selChip(this,'早退')">早退</div>
+        <div class="rc" onclick="selChip(this,'比赛/活动')">比赛/活动</div>
+        <div class="rc" onclick="selChip(this,'无故缺席')">无故缺席</div>
+        <div class="rc" onclick="selChip(this,'其他')">其他</div>
+      </div>
+    </div>
+    <div>
+      <div class="rlabel">备注（可选）</div>
+      <textarea id="m-note" rows="3" placeholder="详细说明…"></textarea>
+    </div>
+    <div class="rmodal-btns">
+      <button class="rb-cancel" onclick="closeReasonModal()">取消</button>
+      <button class="rb-save" onclick="saveReason()">保存</button>
+    </div>
+    <button class="rb-clear" id="rb-clear" onclick="clearReason()" style="display:none">清除原因</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+// ══════════════════════════════════════════
+// DATA MODEL
+// groups: { [groupId]: { subject, form, teacher, roster:[], sessions:[], attendance:{} } }
+// activeGroupId: string
+// ══════════════════════════════════════════
+
+let groups = JSON.parse(localStorage.getItem('att_groups') || '{}');
+let activeGroupId = localStorage.getItem('att_active_group') || null;
+
+function saveAll() {
+  localStorage.setItem('att_groups', JSON.stringify(groups));
+  localStorage.setItem('att_active_group', activeGroupId || '');
+}
+
+function gGroup() { return activeGroupId ? groups[activeGroupId] : null; }
+
+// Helpers
+function today() { return new Date().toISOString().slice(0, 10); }
+function fmt(d) { return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); }
+function uid() { return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+
+// ── Scan state ──
+let scanning = false, stream = null, rafId = null, toastTimer = null;
+let lastScanned = '', lastScannedTime = 0;
+let editingSid = null, editingSessId = null, selChipVal = null;
+
+// ══ INIT ══
+function init() {
+  renderGroupBar();
+  if (activeGroupId && groups[activeGroupId]) {
+    selectGroup(activeGroupId, false);
+  } else {
+    document.getElementById('empty-state').style.display = 'flex';
+    document.getElementById('main-content').style.display = 'none';
+  }
+}
+
+// ══ GROUP BAR ══
+function renderGroupBar() {
+  const bar = document.getElementById('group-bar');
+  // Keep the + button, rebuild pills
+  bar.innerHTML = '<div class="group-pill add-btn" onclick="openGroupModal(null)">＋</div>';
+  Object.entries(groups).forEach(([id, g]) => {
+    const pill = document.createElement('div');
+    pill.className = 'group-pill' + (id === activeGroupId ? ' active' : '');
+    pill.textContent = (g.subject || '未命名') + (g.form ? ' · ' + g.form : '');
+    pill.onclick = () => selectGroup(id, true);
+    bar.appendChild(pill);
+  });
+  // Show/hide empty state
+  const hasGroups = Object.keys(groups).length > 0;
+  document.getElementById('empty-state').style.display = hasGroups ? 'none' : 'flex';
+}
+
+function selectGroup(id, switchToSetup) {
+  activeGroupId = id;
+  localStorage.setItem('att_active_group', id);
+  renderGroupBar();
+  document.getElementById('main-content').style.display = 'block';
+  document.getElementById('empty-state').style.display = 'none';
+  loadGroupUI();
+  if (switchToSetup) switchTab('setup', document.getElementById('tab-setup'));
+}
+
+// ══ GROUP MODAL ══
+function openGroupModal(id) {
+  document.getElementById('gm-subject').value = '';
+  document.getElementById('gm-form').value = '';
+  document.getElementById('gm-teacher').value = '';
+  document.getElementById('gm-title').textContent = '新建班级组';
+  document.getElementById('group-modal').classList.add('open');
+  setTimeout(() => document.getElementById('gm-subject').focus(), 100);
+}
+function closeGroupModal() { document.getElementById('group-modal').classList.remove('open'); }
+function saveGroupModal() {
+  const subject = document.getElementById('gm-subject').value.trim();
+  const form = document.getElementById('gm-form').value.trim();
+  const teacher = document.getElementById('gm-teacher').value.trim();
+  if (!subject && !form) { alert('请填写科目或班级'); return; }
+  const id = uid();
+  groups[id] = { subject, form, teacher, roster: [], sessions: [], attendance: {}, activeSessId: null };
+  saveAll();
+  closeGroupModal();
+  selectGroup(id, true);
+}
+
+function deleteCurrentGroup() {
+  const g = gGroup();
+  if (!g) return;
+  const label = [g.subject, g.form].filter(Boolean).join(' · ');
+  if (!confirm(`确定删除「${label}」？所有名单和出席记录将永久消失。`)) return;
+  delete groups[activeGroupId];
+  activeGroupId = null;
+  saveAll();
+  renderGroupBar();
+  document.getElementById('main-content').style.display = 'none';
+  if (!Object.keys(groups).length) document.getElementById('empty-state').style.display = 'flex';
+}
+
+// ══ LOAD GROUP UI ══
+function loadGroupUI() {
+  const g = gGroup(); if (!g) return;
+  // Header
+  document.getElementById('hdr-title').textContent = [g.subject, g.form].filter(Boolean).join(' · ') || '未命名';
+  document.getElementById('hdr-sub').textContent = g.teacher || '';
+  // Setup inputs
+  document.getElementById('inp-subject').value = g.subject || '';
+  document.getElementById('inp-teacher').value = g.teacher || '';
+  document.getElementById('inp-form').value = g.form || '';
+  renderRoster();
+  renderScanPage();
+}
+
+function saveGroupMeta() {
+  const g = gGroup(); if (!g) return;
+  g.subject = document.getElementById('inp-subject').value.trim();
+  g.teacher = document.getElementById('inp-teacher').value.trim();
+  g.form = document.getElementById('inp-form').value.trim();
+  saveAll();
+  renderGroupBar();
+  document.getElementById('hdr-title').textContent = [g.subject, g.form].filter(Boolean).join(' · ') || '未命名';
+  document.getElementById('hdr-sub').textContent = g.teacher || '';
+}
+
+// ══ TABS ══
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-main').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'scan') renderScanPage();
+}
+
+// ══ ROSTER ══
+function renderRoster() {
+  const g = gGroup(); if (!g) return;
+  const card = document.getElementById('roster-card');
+  card.style.display = g.roster.length ? 'block' : 'none';
+  document.getElementById('roster-count').textContent = g.roster.length;
+  const q = (document.getElementById('roster-search')?.value || '').toLowerCase();
+  const filtered = q ? g.roster.filter(s => s.name.toLowerCase().includes(q) || s.sid.toLowerCase().includes(q)) : g.roster;
+  document.getElementById('student-chips').innerHTML = filtered.length
+    ? filtered.map((s, i) => `<div class="chip">
+        <span class="chip-name">${s.name}</span>
+        <span class="chip-sid">${s.sid}</span>
+        <button class="chip-del" onclick="removeFromRoster('${s.sid}')" title="删除">✕</button>
+      </div>`).join('')
+    : '<div style="color:#aaa;font-size:12px;padding:8px">没有符合的学生</div>';
+}
+
+function removeFromRoster(sid) {
+  const g = gGroup(); if (!g) return;
+  const s = g.roster.find(r => r.sid === sid);
+  if (!s) return;
+  if (!confirm(`删除「${s.name}」（${s.sid}）？该学生的出席记录也会一并删除。`)) return;
+  g.roster = g.roster.filter(r => r.sid !== sid);
+  delete g.attendance[sid];
+  saveAll(); renderRoster();
+}
+
+function addToRoster(name, sid) {
+  const g = gGroup(); if (!g) return false;
+  const sidUp = sid.toUpperCase().trim();
+  if (!name || !sidUp) return false;
+  if (g.roster.find(r => r.sid === sidUp)) return false;
+  g.roster.push({ name: name.trim(), sid: sidUp });
+  // Init attendance for all existing sessions
+  g.sessions.forEach(s => {
+    if (!g.attendance[sidUp]) g.attendance[sidUp] = {};
+    if (!g.attendance[sidUp][s.id]) g.attendance[sidUp][s.id] = { present: false, time: null, reason: '', note: '' };
+  });
+  saveAll(); renderRoster(); return true;
+}
+
+function clearRoster() {
+  const g = gGroup(); if (!g) return;
+  if (!confirm('清空所有学生、节次及出席记录？')) return;
+  g.roster = []; g.sessions = []; g.attendance = {}; g.activeSessId = null;
+  saveAll(); renderRoster(); renderScanPage();
+}
+
+function addManual() {
+  const name = document.getElementById('inp-mname').value.trim();
+  const sid = document.getElementById('inp-msid').value.trim();
+  if (!name || !sid) { alert('请填写姓名和学号'); return; }
+  if (addToRoster(name, sid)) {
+    document.getElementById('inp-mname').value = '';
+    document.getElementById('inp-msid').value = '';
+    document.getElementById('inp-mname').focus();
+  } else { alert('学号已存在或填写有误'); }
+}
+
+// File handling
+function handleDrop(e) { e.preventDefault(); handleFiles(e.dataTransfer.files); }
+function handleFiles(files) {
+  const imgs = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) return;
+  const prog = document.getElementById('scan-progress');
+  prog.textContent = '正在识别…';
+  let done = 0, found = 0, notFound = 0;
+  imgs.forEach(file => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.getElementById('decode-canvas');
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, c.width, c.height);
+      const code = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
+      if (code) {
+        const sid = code.data.trim().toUpperCase();
+        let name = '';
+        try { const hq = JSON.parse(localStorage.getItem('hq_students') || '[]'); const m = hq.find(s => s.sid === sid); if (m) name = m.name; } catch (e) {}
+        if (!name) name = sid;
+        if (addToRoster(name, sid)) found++; else notFound++;
+      } else { notFound++; }
+      done++;
+      prog.textContent = `处理中 ${done}/${imgs.length}…`;
+      if (done === imgs.length) prog.textContent = `完成！识别 ${found} 人${notFound > 0 ? '，' + notFound + ' 张失败' : ''}`;
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+}
+function importJSON(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const list = data.students || data;
+      if (!Array.isArray(list)) throw new Error();
+      let added = 0;
+      list.forEach(s => { if (s.name && s.sid && addToRoster(s.name, s.sid)) added++; });
+      alert('导入完成：成功添加 ' + added + ' 位学生');
+    } catch { alert('文件格式错误'); }
+  };
+  reader.readAsText(file); input.value = '';
+}
+
+// ══ SCAN PAGE ══
+function renderScanPage() {
+  const g = gGroup(); if (!g) return;
+  const hasStu = g.roster.length > 0;
+  const hasSess = g.sessions.length > 0;
+  document.getElementById('no-students-msg').style.display = hasStu ? 'none' : 'block';
+  document.getElementById('no-sessions-msg').style.display = (hasStu && !hasSess) ? 'block' : 'none';
+  document.getElementById('grid-wrap').style.display = (hasStu && hasSess) ? 'block' : 'none';
+  if (!document.getElementById('inp-sess-date').value) document.getElementById('inp-sess-date').value = today();
+  updateStats();
+  renderSessSwitcher();
+  if (hasStu && hasSess) renderGrid();
+}
+
+// ── Sessions ──
+function addSession() {
+  const g = gGroup(); if (!g) return;
+  const name = document.getElementById('inp-sess-name').value.trim();
+  const date = document.getElementById('inp-sess-date').value || today();
+  const label = name || ('第' + (g.sessions.length + 1) + '节');
+  const id = 'sess_' + Date.now();
+  g.sessions.push({ id, name: label, date });
+  g.activeSessId = id;
+  g.roster.forEach(r => {
+    if (!g.attendance[r.sid]) g.attendance[r.sid] = {};
+    g.attendance[r.sid][id] = { present: false, time: null, reason: '', note: '' };
+  });
+  document.getElementById('inp-sess-name').value = '';
+  saveAll(); renderSessSwitcher(); renderGrid(); updateStats();
+  showToast('✓ 已新增：' + label, 'ok');
+}
+
+function setActiveSess(id) {
+  const g = gGroup(); if (!g) return;
+  g.activeSessId = id;
+  saveAll(); renderSessSwitcher(); updateStats();
+}
+
+function deleteSession(id) {
+  const g = gGroup(); if (!g) return;
+  const s = g.sessions.find(x => x.id === id);
+  if (!confirm('删除节次「' + (s?.name || id) + '」？')) return;
+  g.sessions = g.sessions.filter(x => x.id !== id);
+  g.roster.forEach(r => { if (g.attendance[r.sid]) delete g.attendance[r.sid][id]; });
+  if (g.activeSessId === id) g.activeSessId = g.sessions.length ? g.sessions[g.sessions.length - 1].id : null;
+  saveAll(); renderSessSwitcher(); renderGrid(); updateStats();
+}
+
+function renderSessSwitcher() {
+  const g = gGroup(); if (!g) return;
+  const wrap = document.getElementById('sess-switcher');
+  const list = document.getElementById('sess-list');
+  document.getElementById('s-sessions').textContent = g.sessions.length;
+  if (!g.sessions.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  list.innerHTML = g.sessions.map(s => {
+    const isAct = s.id === g.activeSessId;
+    return `<div class="sess-item${isAct ? ' active-sess' : ''}" onclick="setActiveSess('${s.id}')">
+      <div class="sess-dot ${isAct ? 'on' : 'off'}"></div>
+      <div class="sess-label">${s.name}</div>
+      <div class="sess-date">${s.date}</div>
+      ${isAct ? '<span style="font-size:10px;color:#16a34a;font-weight:700">点名中</span>' : ''}
+      <span class="sess-del" onclick="event.stopPropagation();deleteSession('${s.id}')">✕</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Grid ──
+function renderGrid() {
+  const g = gGroup(); if (!g) return;
+  const thead = document.getElementById('att-head');
+  const tbody = document.getElementById('att-body');
+
+  let hRow = '<tr><th class="th-no">#</th><th class="th-name">姓名</th>';
+  g.sessions.forEach(s => {
+    const cur = s.id === g.activeSessId;
+    hRow += `<th class="th-sess${cur ? ' cur' : ''}"><div>${s.name}</div><div style="opacity:.8">${s.date.slice(5)}</div></th>`;
+  });
+  hRow += '<th class="th-tot">出席</th><th class="th-rate">出席率</th></tr>';
+  thead.innerHTML = hRow;
+
+  tbody.innerHTML = g.roster.map((r, i) => {
+    const rec = g.attendance[r.sid] || {};
+    let p = 0;
+    const cells = g.sessions.map(s => {
+      const d = rec[s.id] || {};
+      if (d.present) { p++; return `<td class="c-ok" title="${d.time || ''}">✓</td>`; }
+      if (d.reason || d.note) {
+        const lbl = d.reason || (d.note ? d.note.slice(0, 4) : '?');
+        return `<td class="c-rsn" onclick="openReasonModal('${r.sid}','${s.id}')" title="${[d.reason,d.note].filter(Boolean).join(' · ')}">${lbl}</td>`;
+      }
+      return `<td class="c-no" onclick="openReasonModal('${r.sid}','${s.id}')">✕</td>`;
+    }).join('');
+    const total = g.sessions.length;
+    const rate = total ? Math.round(p / total * 100) : 0;
+    const rc = rate >= 90 ? 'rate-h' : rate >= 70 ? 'rate-m' : 'rate-l';
+    return `<tr><td class="td-no">${i+1}</td><td class="td-name">${r.name}</td>${cells}<td class="td-tot">${p}/${total}</td><td class="td-rate ${rc}">${total ? rate + '%' : '—'}</td></tr>`;
+  }).join('');
+}
+
+function updateStats() {
+  const g = gGroup(); if (!g) return;
+  document.getElementById('s-total').textContent = g.roster.length;
+  document.getElementById('s-sessions').textContent = g.sessions.length;
+  if (!g.activeSessId) {
+    document.getElementById('s-present').textContent = '—';
+    document.getElementById('s-absent').textContent = '—';
+    document.getElementById('prog').style.width = '0%';
+    return;
+  }
+  let p = 0;
+  g.roster.forEach(r => { if (g.attendance[r.sid]?.[g.activeSessId]?.present) p++; });
+  document.getElementById('s-present').textContent = p;
+  document.getElementById('s-absent').textContent = g.roster.length - p;
+  const pct = g.roster.length ? Math.round(p / g.roster.length * 100) : 0;
+  document.getElementById('prog').style.width = pct + '%';
+}
+
+// ── QR Scan ──
+function markPresent(sid) {
+  const now = Date.now();
+  if (sid === lastScanned && now - lastScannedTime < 3000) return;
+  lastScanned = sid; lastScannedTime = now;
+  const g = gGroup(); if (!g) return;
+  if (!g.activeSessId) { showToast('请先新增或选择节次！', 'err'); return; }
+  const s = g.roster.find(x => x.sid === sid);
+  if (!s) { showToast('找不到：' + sid, 'err'); playBeep('err'); return; }
+  if (!g.attendance[sid]) g.attendance[sid] = {};
+  if (!g.attendance[sid][g.activeSessId]) g.attendance[sid][g.activeSessId] = { present: false, time: null, reason: '', note: '' };
+  const rec = g.attendance[sid][g.activeSessId];
+  if (rec.present) { showToast(s.name + ' 已签到（' + rec.time + '）', 'dup'); playBeep('dup'); return; }
+  rec.present = true; rec.time = fmt(new Date());
+  saveAll(); renderGrid(); updateStats();
+  showToast('✓ ' + s.name + ' 已到！', 'ok');
+  playBeep('ok'); flashScreen('ok');
+}
+
+async function toggleCamera() {
+  if (scanning) { stopCamera(); return; }
+  const g = gGroup();
+  if (!g?.activeSessId) { showToast('请先新增节次！', 'err'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const vid = document.getElementById('video');
+    vid.srcObject = stream; vid.play();
+    document.getElementById('camera-box').classList.add('open');
+    document.getElementById('scan-btn').innerHTML = '■ 停止';
+    document.getElementById('scan-btn').classList.add('scanning');
+    scanning = true;
+    vid.addEventListener('loadedmetadata', scanLoop);
+  } catch { showToast('无法访问摄像头', 'err'); }
+}
+function stopCamera() {
+  scanning = false; cancelAnimationFrame(rafId);
+  if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  document.getElementById('camera-box').classList.remove('open');
+  document.getElementById('scan-btn').innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg> 扫码';
+  document.getElementById('scan-btn').classList.remove('scanning');
+}
+function scanLoop() {
+  if (!scanning) return;
+  const vid = document.getElementById('video'), c = document.getElementById('canvas');
+  if (vid.readyState === vid.HAVE_ENOUGH_DATA) {
+    c.width = vid.videoWidth; c.height = vid.videoHeight;
+    const ctx = c.getContext('2d'); ctx.drawImage(vid, 0, 0, c.width, c.height);
+    const id = ctx.getImageData(0, 0, c.width, c.height);
+    const code = jsQR(id.data, id.width, id.height, { inversionAttempts: 'dontInvert' });
+    if (code) markPresent(code.data.trim().toUpperCase());
+  }
+  rafId = requestAnimationFrame(scanLoop);
+}
+function showToast(msg, type) {
+  clearTimeout(toastTimer);
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function resetCurrentSession() {
+  const g = gGroup(); if (!g?.activeSessId) return;
+  const s = g.sessions.find(x => x.id === g.activeSessId);
+  if (!confirm(`重置「${s?.name || '本节'}」的所有出席记录？`)) return;
+  g.roster.forEach(r => {
+    if (g.attendance[r.sid]?.[g.activeSessId])
+      g.attendance[r.sid][g.activeSessId] = { present: false, time: null, reason: '', note: '' };
+  });
+  saveAll(); renderGrid(); updateStats();
+  showToast('已重置本节', 'dup');
+}
+
+// ── Reason modal ──
+function openReasonModal(sid, sessId) {
+  const g = gGroup(); if (!g) return;
+  const s = g.roster.find(x => x.sid === sid);
+  const sess = g.sessions.find(x => x.id === sessId);
+  if (!s) return;
+  const rec = (g.attendance[sid] || {})[sessId] || {};
+  if (rec.present) return;
+  editingSid = sid; editingSessId = sessId; selChipVal = rec.reason || null;
+  document.getElementById('m-av').textContent = s.name[0];
+  document.getElementById('m-name').textContent = s.name;
+  document.getElementById('m-sid').textContent = s.sid;
+  document.getElementById('m-sess').textContent = sess ? sess.name + ' · ' + sess.date : '';
+  document.getElementById('m-note').value = rec.note || '';
+  document.querySelectorAll('.rc').forEach(c => c.classList.toggle('sel', c.textContent === rec.reason));
+  document.getElementById('rb-clear').style.display = (rec.reason || rec.note) ? 'block' : 'none';
+  document.getElementById('reason-modal').classList.add('open');
+  setTimeout(() => document.getElementById('m-note').focus(), 150);
+}
+function closeReasonModal() { document.getElementById('reason-modal').classList.remove('open'); editingSid = null; editingSessId = null; selChipVal = null; }
+function selChip(el, val) {
+  selChipVal = selChipVal === val ? null : val;
+  document.querySelectorAll('.rc').forEach(c => c.classList.remove('sel'));
+  if (selChipVal) el.classList.add('sel');
+}
+function saveReason() {
+  if (!editingSid || !editingSessId) return;
+  const g = gGroup(); if (!g) return;
+  if (!g.attendance[editingSid]) g.attendance[editingSid] = {};
+  if (!g.attendance[editingSid][editingSessId]) g.attendance[editingSid][editingSessId] = { present: false, time: null, reason: '', note: '' };
+  const rec = g.attendance[editingSid][editingSessId];
+  rec.reason = selChipVal || '';
+  rec.note = document.getElementById('m-note').value.trim();
+  saveAll(); closeReasonModal(); renderGrid();
+  showToast('已记录：' + ([rec.reason, rec.note].filter(Boolean).join(' · ') || '（已清除）'), 'dup');
+}
+function clearReason() {
+  const g = gGroup(); if (!g || !editingSid || !editingSessId) return;
+  if (g.attendance[editingSid]?.[editingSessId]) {
+    g.attendance[editingSid][editingSessId].reason = '';
+    g.attendance[editingSid][editingSessId].note = '';
+  }
+  saveAll(); closeReasonModal(); renderGrid();
+  showToast('已清除原因', '');
+}
+
+// ── Export CSV ──
+function exportCSV() {
+  const g = gGroup(); if (!g) return;
+  const label = [g.subject, g.form, g.teacher].filter(Boolean).join('_');
+  const sessH = g.sessions.map(s => `"${s.name}(${s.date})"`).join(',');
+  let csv = `序号,姓名,学号,${sessH},出席,出席率\n`;
+  g.roster.forEach((r, i) => {
+    const rec = g.attendance[r.sid] || {};
+    let p = 0;
+    const cells = g.sessions.map(s => {
+      const d = rec[s.id] || {};
+      if (d.present) { p++; return '到'; }
+      return d.reason || (d.note ? '有原因' : '缺');
+    });
+    const rate = g.sessions.length ? Math.round(p / g.sessions.length * 100) + '%' : '—';
+    csv += `${i+1},"${r.name}","${r.sid}",${cells.join(',')},${p}/${g.sessions.length},${rate}\n`;
+  });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `出席_${label}_${today()}.csv`;
+  a.click();
+}
+
+
+// ── Export for HQ (all groups in one JSON) ──
+function exportForHQ(){
+  const payload={_type:"att_teacher_export",_version:2,exportedAt:new Date().toISOString(),groups};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  const first=Object.values(groups)[0];
+  const tl=first?.teacher||"老师";
+  a.download=`出席数据_${tl}_${today()}.json`;
+  a.click();
+  showToast("✓ 已导出，请发送给总部","ok");
+}
+
+// ── Audio feedback ──
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playBeep(type) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    if (type === 'ok') {
+      // Two rising tones = success
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1320, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.35);
+    } else if (type === 'dup') {
+      // Single mid tone = already scanned
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.2);
+    } else {
+      // Low buzz = error
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, ctx.currentTime);
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+    }
+  } catch(e) {}
+}
+function flashScreen(type) {
+  const el = document.getElementById('scan-flash');
+  if (!el) return;
+  el.style.background = type === 'ok' ? 'rgba(0,220,100,.22)' : type === 'dup' ? 'rgba(250,200,0,.22)' : 'rgba(220,50,50,.22)';
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 150);
+}
+
+// ── Draggable camera ──
+(function(){
+  const box = document.getElementById('camera-box');
+  const handle = document.getElementById('cam-drag-handle');
+  let dragging = false, ox = 0, oy = 0;
+
+  function startDrag(cx, cy) {
+    const r = box.getBoundingClientRect();
+    ox = cx - r.left; oy = cy - r.top;
+    dragging = true;
+    box.classList.add('dragging');
+    box.style.transform = 'none';
+  }
+  function moveDrag(cx, cy) {
+    if (!dragging) return;
+    let x = cx - ox, y = cy - oy;
+    // clamp inside viewport
+    x = Math.max(0, Math.min(window.innerWidth - box.offsetWidth, x));
+    y = Math.max(0, Math.min(window.innerHeight - box.offsetHeight, y));
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+    box.style.bottom = 'auto';
+  }
+  function endDrag() { dragging = false; box.classList.remove('dragging'); }
+
+  handle.addEventListener('mousedown',  e => { e.preventDefault(); startDrag(e.clientX, e.clientY); });
+  document.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+  document.addEventListener('mouseup',   endDrag);
+
+  handle.addEventListener('touchstart', e => { e.preventDefault(); startDrag(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+  document.addEventListener('touchmove', e => { if(dragging){ e.preventDefault(); moveDrag(e.touches[0].clientX, e.touches[0].clientY); } }, {passive:false});
+  document.addEventListener('touchend',  endDrag);
+})();
+
+
+// ══ CLOUD SYNC (Teacher) ══
+let syncUrl = localStorage.getItem('sync_url') || '';
+let syncName = localStorage.getItem('sync_name_t') || '';
+let syncTimer = null;
+let lastSyncHash = '';
+
+function saveSyncCfg() {
+  syncUrl = document.getElementById('sync-url-inp')?.value.trim() || syncUrl;
+  syncName = document.getElementById('sync-name-inp')?.value.trim() || syncName;
+  localStorage.setItem('sync_url', syncUrl);
+  localStorage.setItem('sync_name_t', syncName);
+  startAutoSync();
+}
+
+function payloadHash() {
+  let s = JSON.stringify(groups), h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31,h) + s.charCodeAt(i)) | 0;
+  return h.toString();
+}
+
+function setSyncStatus(state, msg) {
+  const el = document.getElementById('sync-status'); if (!el) return;
+  const map = { ok:['ss-ok', msg||'☁️ 已同步'], syncing:['ss-syncing','同步中…'], err:['ss-err', msg||'同步失败'], idle:['ss-idle','未连接'] };
+  const [cls, text] = map[state]||map.idle;
+  el.className = 'sync-status '+cls; el.textContent = text;
+}
+
+async function syncNow(silent=false) {
+  saveSyncCfg();
+  if (!syncUrl) { if(!silent) setSyncStatus('idle'); return; }
+  const hash = payloadHash();
+  if (silent && hash === lastSyncHash) return;
+  setSyncStatus('syncing');
+  const firstGroup = Object.values(groups)[0];
+  const tName = syncName || firstGroup?.teacher || '老师';
+  try {
+    const r = await fetch(syncUrl, { method:'POST', headers:{'Content-Type':'text/plain'},
+      body: JSON.stringify({ action:'push_teacher', teacherName:tName, groups, exportedAt:new Date().toISOString() }) });
+    const d = await r.json();
+    if (d.ok) { lastSyncHash=hash; setSyncStatus('ok','☁️ '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' 已同步'); if(!silent) showToast('☁️ 同步成功！','ok'); }
+    else { setSyncStatus('err', d.error||'失败'); if(!silent) showToast('同步失败','err'); }
+  } catch(e) { setSyncStatus('err','网络错误'); if(!silent) showToast('网络错误','err'); }
+}
+
+async function testSyncConn() {
+  saveSyncCfg();
+  if (!syncUrl) { alert('请先填写同步地址'); return; }
+  setSyncStatus('syncing');
+  try {
+    const r = await fetch(syncUrl+'?action=ping');
+    const d = await r.json();
+    if (d.ok) { setSyncStatus('ok','✓ 连接成功'); showToast('✓ 连接成功！','ok'); }
+    else setSyncStatus('err', d.error||'失败');
+  } catch(e) { setSyncStatus('err','无法连接'); }
+}
+
+function startAutoSync() {
+  clearInterval(syncTimer); if (!syncUrl) return;
+  syncTimer = setInterval(()=>syncNow(true), 30000);
+}
+
+const _origSaveAll = saveAll;
+function saveAll() {
+  _origSaveAll();
+  clearTimeout(window._syncDebounce);
+  window._syncDebounce = setTimeout(()=>syncNow(true), 2000);
+}
+
+function initSync() {
+  syncUrl = localStorage.getItem('sync_url')||'https://script.google.com/macros/s/AKfycbzo-kk9hZ7WrqByKkAZvnR8QqMiXPe6A7obLcVzW90jpIBlIYYXYA_Z19S-pIxYi0p6uA/exec';
+  syncName = localStorage.getItem('sync_name_t')||'';
+  const ui=document.getElementById('sync-url-inp'), ni=document.getElementById('sync-name-inp');
+  if(ui&&syncUrl) ui.value=syncUrl;
+  if(ni&&syncName) ni.value=syncName;
+  if(syncUrl){setSyncStatus('ok','已配置');startAutoSync();}
+  else setSyncStatus('idle');
+}
+
+// ── Start ──
+init();
+initSync();
+</script>
+</body>
+</html>
